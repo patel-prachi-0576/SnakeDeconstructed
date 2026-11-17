@@ -19,7 +19,7 @@ enum Direction { UP, DOWN, LEFT, RIGHT };
 
 // constants
 const int SCREEN_WIDTH = 20;
-const int SCREEN_HEIGHT = 16;
+const int SCREEN_HEIGHT = 14;   // technically 16, but decreased to 14 to allow room for score at the bottom
 const int BLOCK_WIDTH = 8;
 const int BLOCK_HEIGHT = 8;
 const int BEGIN_LENGTH = 3;
@@ -28,6 +28,7 @@ const int GAME_OVER_SCREEN_LOCK = 1000;
 // declare variables
 uint16_t snake_color;
 uint16_t food_color;
+uint16_t score_color;
 int current_direction;
 int previously_moved_direction;
 unsigned long previous_move_time;
@@ -125,8 +126,9 @@ void startGame() {
     // Set length of snake
     current_snake_length = BEGIN_LENGTH;
 
-    //clear screen
+    // Clear screen and add line to divide playing area and score display
     tft.fillScreen(ST77XX_BLACK);
+    tft.drawLine(0, SCREEN_HEIGHT * BLOCK_HEIGHT, SCREEN_WIDTH * BLOCK_WIDTH, SCREEN_HEIGHT * BLOCK_HEIGHT, ST77XX_GREEN);
 
     // Set up initial x and y positions of snake
     for (int i = 0; i < current_snake_length; i++) {
@@ -151,6 +153,10 @@ void startGame() {
     // Draw initial placement of food
     food_color = ST77XX_MAGENTA;
     spawnFood();
+
+    // Set score
+    score_color = ST77XX_GREEN;
+    drawScore();
 }
 
 
@@ -210,6 +216,7 @@ void moveSnake() {
         } else {
             // Increase snake length
             current_snake_length++;
+            drawScore();
         }
 
         // Shift x and y positions down so each block takes the previous block's place
@@ -255,6 +262,14 @@ void spawnFood() {
 
     tft.fillRect(x_position_food * BLOCK_WIDTH, y_position_food * BLOCK_HEIGHT, BLOCK_WIDTH, BLOCK_HEIGHT, food_color);
 }
+
+
+void drawScore() {
+    tft.fillRect(0, SCREEN_HEIGHT * BLOCK_HEIGHT + 1, SCREEN_WIDTH * BLOCK_WIDTH, 2 * BLOCK_WIDTH, ST77XX_BLACK);
+    drawText("Score: ", score_color, 1 * BLOCK_WIDTH, (SCREEN_HEIGHT + 1) * BLOCK_HEIGHT, 1);
+    tft.print(current_snake_length - BEGIN_LENGTH);
+}
+
 
 void drawText(const char *text, uint16_t text_color, uint16_t x, uint16_t y, uint16_t size) {
     tft.setCursor(x, y);
