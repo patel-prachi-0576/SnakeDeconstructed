@@ -205,6 +205,14 @@ void moveSnake() {
     new_x = x_position_snake[0] + x_change;
     new_y = y_position_snake[0] + y_change;
 
+    // Check if snake has collided with itself
+    for (int i = 0; i < current_snake_length - 1; i++) {
+        if (new_x == x_position_snake[i] && new_y == y_position_snake[i]) {
+            current_state = GAME_OVER;
+            return;
+        }
+    }
+
     // Erase the previous position and display new position of snake head
     if ((new_x >= 0 && new_x <= SCREEN_WIDTH - 1) && (new_y >= 0 && new_y <= SCREEN_HEIGHT - 1)) {
 
