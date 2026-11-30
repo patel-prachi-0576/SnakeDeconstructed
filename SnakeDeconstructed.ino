@@ -24,6 +24,9 @@ const int BLOCK_WIDTH = 8;
 const int BLOCK_HEIGHT = 8;
 const int BEGIN_LENGTH = 3;
 const int GAME_OVER_SCREEN_LOCK = 1000;
+const int START_INTERVAL = 300;
+const int MIN_INTERVAL = 80;
+const int SPEED_STEP = 10;
 
 // declare variables
 uint16_t snake_color;
@@ -142,7 +145,7 @@ void startGame() {
 
     // Stores the time since the last move
     previous_move_time = millis();
-    movement_interval = 300;
+    movement_interval = START_INTERVAL;
 
     // Draw initial snake
     snake_color = ST77XX_GREEN;
@@ -224,6 +227,7 @@ void moveSnake() {
         } else {
             // Increase snake length
             current_snake_length++;
+            movement_interval = max(MIN_INTERVAL, movement_interval - SPEED_STEP);
             drawScore();
         }
 
