@@ -27,6 +27,7 @@ const int GAME_OVER_SCREEN_LOCK = 1000;
 const int START_INTERVAL = 300;
 const int MIN_INTERVAL = 80;
 const int SPEED_STEP = 10;
+const int BLINK_INTERVAL = 500;
 
 // declare variables
 uint16_t snake_color;
@@ -45,6 +46,8 @@ byte y_position_snake [SCREEN_WIDTH * SCREEN_HEIGHT] = {0};
 int x_position_food;
 int y_position_food;
 int current_snake_length;
+unsigned long last_blink_time;
+bool is_prompt_visible;
 
 
 void setup() {
@@ -84,9 +87,27 @@ void loop() {
 void runMenu() {
     if (!is_menu_title_drawn) {
         tft.fillScreen(ST77XX_BLACK);
-        tft.drawRect(2, 55, 156, 30, ST77XX_GREEN);
-        drawText("Press Any Button To Start", ST77XX_GREEN, 5, 64, 1);
+
+        // Title (size 3: each character is 18 px wide, so "SNAKE" is about 90 px)
+        drawText("SNAKE", ST77XX_GREEN, 35, 25, 3);
+
+        // Decorative snake heading toward a piece of food, on the same 8 px grid as the game
+        for (int i = 0; i < 6; i++) {
+            tft.fillRect(48 + i * BLOCK_WIDTH, 62, BLOCK_WIDTH, BLOCK_HEIGHT, ST77XX_GREEN);
+        }
+        tft.fillCircle(108, 66, 3, ST77XX_MAGENTA);
+
+        is_prompt_visible = true;
+        last_blink_time = millis();
+        drawPrompt(true);
         is_menu_title_drawn = true;
+    }
+
+    // Blink the prompt without blocking
+    if (millis() - last_blink_time >= BLINK_INTERVAL) {
+        is_prompt_visible = !is_prompt_visible;
+        drawPrompt(is_prompt_visible);
+        last_blink_time = millis();
     }
 
     readButtons();
@@ -102,13 +123,24 @@ void runMenu() {
 
 
 void runGameOver() {
+
     if (!is_game_over_drawn) {
-        tft.fillRect(15, 35, 130, 25, ST77XX_BLACK);
-        tft.drawRect(15, 35, 130, 25, ST77XX_GREEN);
-        drawText("GAME OVER", ST77XX_GREEN, 25, 40, 2);
-        tft.fillRect(0, 75, 160, 20, ST77XX_BLACK);
-        tft.drawRect(0, 75, 160, 20, ST77XX_GREEN);
-        drawText("Press UP button for menu", ST77XX_GREEN, 5, 80, 1);
+        int final_score = current_snake_length - BEGIN_LENGTH;
+
+        tft.fillRect(0, SCREEN_HEIGHT * BLOCK_HEIGHT + 1, SCREEN_WIDTH * BLOCK_WIDTH, 2 * BLOCK_HEIGHT, ST77XX_BLACK);
+        tft.fillRect(15, 20, 130, 80, ST77XX_BLACK);
+        tft.drawRect(15, 20, 130, 80, ST77XX_MAGENTA);
+
+        drawText("GAME OVER", ST77XX_MAGENTA, 26, 28, 2);
+
+        // Final score UI
+        char score_text[16];
+        snprintf(score_text, sizeof(score_text), "Score: %d", final_score);
+        drawText(score_text, ST77XX_WHITE, (160 - strlen(score_text) * 6) / 2, 55, 1);
+
+        drawText("Press UP button", ST77XX_GREEN, 32, 80, 1);
+        drawText("for menu", ST77XX_GREEN, 50, 88, 1);
+
         is_game_over_drawn = true;
         screen_drawn_time = millis();
     }
@@ -272,7 +304,8 @@ void spawnFood() {
         }
     }
 
-    tft.fillRect(x_position_food * BLOCK_WIDTH, y_position_food * BLOCK_HEIGHT, BLOCK_WIDTH, BLOCK_HEIGHT, food_color);
+    //tft.fillRect(x_position_food * BLOCK_WIDTH, y_position_food * BLOCK_HEIGHT, BLOCK_WIDTH, BLOCK_HEIGHT, food_color);
+    tft.fillRoundRect(x_position_food * BLOCK_WIDTH, y_position_food * BLOCK_HEIGHT, BLOCK_WIDTH, BLOCK_HEIGHT, 3, food_color);
 }
 
 
@@ -297,5 +330,13 @@ void readButtons() {
     switch_2 = digitalRead(4);
     switch_3 = digitalRead(3);
     switch_4 = digitalRead(2);
+}
+
+
+void drawPrompt(bool visible) {
+    tft.fillRect(0, 98, 160, 12, ST77XX_BLACK);
+    if (visible) {
+        drawText("Press any button", ST77XX_WHITE, 32, 100, 1);
+    }
 }
 
